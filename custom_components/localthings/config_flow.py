@@ -44,7 +44,11 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 from homeassistant.helpers.service_info.dhcp import DhcpServiceInfo
-from smartthings_local.errors import FragmentLimitTimeoutError, PeerInitiatedHandshakeError
+from smartthings_local.errors import (
+    FragmentLimitTimeoutError,
+    PeerInitiatedHandshakeError,
+    SessionError,
+)
 from smartthings_local.protocol.auth import AuthenticationProvider, PskAuth
 
 from . import cloudcourse, port_search, probing
@@ -1150,13 +1154,17 @@ def _diagnose_failures(
     classification value, since _classify_handshake_failure only ever needs
     one alert to decide.
 
-    Targets a confirmed-live port over an unconfirmed sweep candidate --
-    the one actually worth spending the extra handshake on.
+    Targets a confirmed-live port over an unconfirmed sweep candidate, and
+    one that answered over one that stayed silent -- the one actually worth
+    spending the extra handshake on.
     """
     if not failures:
         return {}
     by_port = dict(failures)
-    port = next((p for p in scan.confirmed if p in by_port), next(iter(by_port)))
+    # Without a confirmed port, one that answered: a board that ignores the
+    # cookieless probe confirms nothing, and a closed port can't say why.
+    answered = (p for p, exc in failures if isinstance(exc, SessionError))
+    port = next((p for p in scan.confirmed if p in by_port), next(answered, next(iter(by_port))))
     alert = _resolve_alert(by_port[port], host, port, cert_pem, key_pem, auth=auth)
     return {port: alert} if alert is not None else {}
 
