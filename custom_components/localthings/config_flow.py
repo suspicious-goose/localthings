@@ -1488,14 +1488,16 @@ def _probe_psk(
             psk=auth,
             enable_tv_service_for=enable_tv_service_for,
         )
-    except HandshakeTimeout:
+    except (HandshakeTimeout, ApplianceNoDtls):
         if local_port is None:
             raise
         # Some PSK boards (25K_REF_LCD_FHUB10.0) drop handshakes from the
         # fixed source port; fall back to an ephemeral port only after it
-        # times out and store it on the entry so runtime skips it (#679).
+        # fails and store it on the entry so runtime skips it (#679). A board
+        # that ignores the cookieless probe has no confirmed port, so the same
+        # silence arrives as ApplianceNoDtls.
         _LOGGER.debug(
-            "PSK handshake to %s timed out from fixed port %d; retrying with an ephemeral port",
+            "PSK handshake to %s failed from fixed port %d; retrying with an ephemeral port",
             host,
             local_port,
         )

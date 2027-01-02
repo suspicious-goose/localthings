@@ -629,6 +629,32 @@ async def test_psk_probe_falls_back_to_ephemeral_port_and_persists_flag(
     assert psk_ports[-1] is None
 
 
+def test_psk_probe_falls_back_when_no_port_was_confirmed(monkeypatch, appliance) -> None:
+    """A board that ignores the cookieless probe but answers plaintext CoAP
+    fails as ApplianceNoDtls, and a collision then silence on the fixed port
+    still has to reach the ephemeral one."""
+    from smartthings_local.errors import PeerInitiatedHandshakeError
+
+    errors: list[Exception] = [PeerInitiatedHandshakeError(), TimeoutError("no answer")]
+
+    class _CollidingPskAppliance(PskAppliance):
+        def connect(self):
+            if self.local_port is not None:
+                raise errors.pop(0)
+            super().connect()
+
+    scan = HostProbe(MOCK_HOST, [PORT], [], advertised=(PORT,))
+    monkeypatch.setattr(config_flow, "_look", lambda host, cancel: scan)
+    monkeypatch.setattr(config_flow, "_source_port_bindable", lambda host, port: True)
+    monkeypatch.setattr(config_flow, "_diagnostic_alert", lambda *a, **k: _SilentDiagnostic())
+    monkeypatch.setattr(config_flow, "DtlsTransport", _CollidingPskAppliance)
+
+    info = config_flow._probe_psk(MOCK_HOST, OWNER_UUID, KEY, 61042)
+
+    assert info["ephemeral_source_port"] is True
+    assert [s.local_port for s in PskAppliance.opened] == [61042, 61042, None]
+
+
 async def test_psk_wrong_key_does_not_fall_back_to_ephemeral_port(
     hass: HomeAssistant, monkeypatch, appliance
 ) -> None:
