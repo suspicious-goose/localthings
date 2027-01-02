@@ -5,7 +5,7 @@ The golden regression covers read values via the fixture; these cover the
 switch write payload and the meter value transforms, which it does not.
 """
 
-from custom_components.localthings.registry.by_type import for_device_by_oic_type
+from custom_components.localthings.registry.by_type import for_device_by_oic_type, resolve
 from custom_components.localthings.registry.capabilities import smart_plug
 
 
@@ -22,6 +22,17 @@ def test_routes_by_oic_type_to_the_three_capabilities():
         "/capability/powerMeter/main/0",
         "/capability/energyMeter/main/0",
     }
+
+
+def test_routes_without_a_declared_type_only_on_both_resources():
+    """The outlet's /oic/d answers without an rt."""
+    switch = {"/capability/switch/main/0": {"power": "on"}}
+    meter = {"/capability/powerMeter/main/0": {"power": 24}}
+    reg = resolve({**switch, **meter})
+    assert reg is not None
+    assert reg.name == "smart_plug"
+    assert resolve(switch) is None
+    assert resolve(meter) is None
 
 
 def test_switch_reads_and_writes_the_power_field():

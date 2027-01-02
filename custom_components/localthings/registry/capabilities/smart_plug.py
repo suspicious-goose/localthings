@@ -80,3 +80,6 @@ ENERGY_METER = Capability(
         ),
     ),
 )
+
+# The module's own update state; no entity reads it.
+FIRMWARE = Capability(href="/firmware")

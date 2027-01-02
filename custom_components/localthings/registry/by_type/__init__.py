@@ -432,6 +432,10 @@ def for_device_by_resources(resources: dict[str, dict]) -> DeviceRegistry | None
         return _REGISTRY_BY_KEY["cooktop"]
     if "/hood/fanspeed/vs/0" in resources and "/hood/lamp/vs/0" in resources:
         return _REGISTRY_BY_KEY["range_hood"]
+    # The 7A-PL-W-A1 outlet names oic.d.smartplug only in /oic/res, never in
+    # /oic/d's own answer (issue #1300).
+    if "/capability/switch/main/0" in resources and "/capability/powerMeter/main/0" in resources:
+        return _REGISTRY_BY_KEY["smart_plug"]
     # Oven/range/microwave boards that report no /information/vs/0 at all
     # (issues #74, #172) can't be matched via modelNum tokens either. Mode
     # vocabulary alongside the oven cavity resource (/oven/vs/0) is a safe

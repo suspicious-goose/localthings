@@ -71,6 +71,7 @@ You can rename devices. LocalThings identifies each appliance by its OCF device 
 - Refrigerators
 - Robot vacuums and Vacuum clean stations
 - Smart Displays / Monitors
+- Smart plugs
 - Soundbars
 - Televisions
 - Washers, Dryers, and Combo-Laundry units
