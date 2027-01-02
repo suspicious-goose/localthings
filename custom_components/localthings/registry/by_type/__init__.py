@@ -23,6 +23,7 @@ from . import (
     range_hood,
     refrigerator,
     robot_vacuum,
+    smart_plug,
     soundbar,
     tv,
     vacuum_station,
@@ -70,6 +71,7 @@ _REGISTRY_BY_KEY: dict[str, DeviceRegistry] = {
     "range_hood": range_hood.REGISTRY,
     "refrigerator": refrigerator.REGISTRY,
     "robot_vacuum": robot_vacuum.REGISTRY,
+    "smart_plug": smart_plug.REGISTRY,
     "soundbar": soundbar.REGISTRY,
     "tv": tv.REGISTRY,
     "vacuum_station": vacuum_station.REGISTRY,
@@ -299,6 +301,8 @@ _OIC_TYPE_TO_KEY: dict[str, str] = {
     # POWERbot R7040 (issue #659): empty modelNum, so /oic/d is its only route.
     "oic.d.robotcleaner": "robot_vacuum",
     "oic.d.krefrigerator": "refrigerator",  # issue #328 -- kimchi refrigerator
+    # SmartThings/Leedarson Wi-Fi outlet (7A-PL-W-A1, mnmn 0AJD, issue #1300).
+    "oic.d.smartplug": "smart_plug",
     # AV boards report no /information/vs/0, so /oic/d is their only route.
     "oic.d.networkaudio": "soundbar",
     "oic.d.tv": "tv",
@@ -428,6 +432,10 @@ def for_device_by_resources(resources: dict[str, dict]) -> DeviceRegistry | None
         return _REGISTRY_BY_KEY["cooktop"]
     if "/hood/fanspeed/vs/0" in resources and "/hood/lamp/vs/0" in resources:
         return _REGISTRY_BY_KEY["range_hood"]
+    # The 7A-PL-W-A1 outlet names oic.d.smartplug only in /oic/res, never in
+    # /oic/d's own answer (issue #1300).
+    if "/capability/switch/main/0" in resources and "/capability/powerMeter/main/0" in resources:
+        return _REGISTRY_BY_KEY["smart_plug"]
     # Oven/range/microwave boards that report no /information/vs/0 at all
     # (issues #74, #172) can't be matched via modelNum tokens either. Mode
     # vocabulary alongside the oven cavity resource (/oven/vs/0) is a safe
