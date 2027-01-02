@@ -558,6 +558,32 @@ def test_diagnostic_handshake_runs_once_not_once_per_failing_port(monkeypatch) -
     assert diagnosed == [49153]  # confirmed-live, and only once
 
 
+def test_diagnostic_handshake_picks_the_port_that_answered(monkeypatch) -> None:
+    """A board that ignores the cookieless probe confirms no port, and one that
+    moved leaves 49154 closed. The refusal is on the port that answered."""
+    from smartthings_local.errors import SessionError, SessionTimeoutError
+
+    config_flow = _handshake_fixture(monkeypatch)
+    FakeSession.connect_errors = [SessionTimeoutError(), SessionError()]
+    diagnosed: list[int] = []
+
+    class _DiagnosticResult:
+        alert = (2, "decode_error")
+
+    def _diagnostic_alert(host, port, cert_pem, key_pem, **kwargs):
+        diagnosed.append(port)
+        return _DiagnosticResult()
+
+    monkeypatch.setattr(config_flow, "_diagnostic_alert", _diagnostic_alert)
+
+    with pytest.raises(config_flow.HandshakeFailed) as caught:
+        config_flow._handshake_and_read(
+            MOCK_HOST, _scan(candidates=[49154, 49159]), MOCK_LEAF_CERT_PEM, "KEY"
+        )
+    assert caught.value.alert == "decode_error"
+    assert diagnosed == [49159]
+
+
 async def test_unconfirmed_port_failure_is_not_reminted(
     hass: HomeAssistant, monkeypatch, fake_dtls
 ) -> None:
